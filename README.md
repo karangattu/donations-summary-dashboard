@@ -1,71 +1,27 @@
-# Donor Dashboard
+# Donor dashboard
 
-A React application for processing and summarizing donation files entirely in the browser.
+Donor dashboard totals your donation files. It compares giving with budget. Budget means the amount you plan to raise each month. You add donation CSV files, a budget file, and an optional past donor list. The app reads every file in your browser. It sends no file to a server.
 
-## Getting Started
+![Overview page with made up data](docs/screenshots/overview.png)
 
-```bash
-npm install
-npm run dev
-npm run build
-npm test
-```
+![By month page with made up data](docs/screenshots/by-month.png)
+
+The names and amounts in the screenshots are made up.
 
 ## Pages
 
-| Page | What it answers |
-|---|---|
-| Overview | Are we on budget, who needs a follow-up, and what stands out |
-| By month | Each month's giving against budget, and new or returning donors |
-| Donors | Every donor by giving level, with search, sorting, trends and history |
-| Gifts | Gift sizes and every individual gift |
-| Past donors | Yearly totals, and who gave last year but not this year |
+Overview shows whether giving meets budget. It lists donors for a follow-up. By month shows each month against budget, with new and returning donors. Donors lists every donor by giving level. Gifts lists every gift.
 
-Reports cover the latest year in your files. When the files span several years, a **Year** menu appears.
+Past donors shows year totals. It shows donors who gave last year but not this year. Reports use the latest year in your files. A Year menu appears when your files cover more than one year.
 
-Colors, type and other design tokens are in `src/index.css`.
+## Run it on your computer
 
-## Budget
+1. Run `npm install`.
+2. Run `npm run dev`.
+3. Open the address that Vite prints. The path ends with `/donations-summary-dashboard/`.
 
-The **Budget** upload accepts an annual budget as PDF or Excel (`.xlsx`, `.xlsm`), or a simple CSV.
+## Files you add
 
-### Annual budget (PDF or Excel)
+Add one or more donation CSV files. Each row needs a gift date and a gift amount. Add a budget as a PDF, an Excel file, or a CSV file. A budget CSV file has months in rows or in columns. Month names, short names, and numbers from 1 to 12 all work. For a budget PDF or Excel file, the app reads the monthly amounts from the `Indiv/business contribution` row.
 
-The app finds the row of month headings (`Jan` to `Dec`), then uses the monthly amounts from the
-`Indiv/business contribution` row. Other rows, such as corporate contributions and grants, are ignored.
-
-- PDFs without selectable text (scans, "Print to PDF") are read with OCR in the browser, which takes a few seconds.
-  The amounts are only used if the months add up to the row's `Total` column.
-- Excel is the most reliable option when you have it. Simple month/amount tables, laid out like the CSV examples below, also work.
-- Older `.xls` files must be saved as `.xlsx` first.
-
-### CSV
-
-CSV files can be in either vertical or horizontal format.
-
-#### Option 1: Vertical (Recommended)
-
-```csv
-Month,Projected Amount
-January,$10,000.00
-February,$12,000.00
-March,$15,000.00
-April,$10,000.00
-May,$12,000.00
-June,$15,000.00
-July,$10,000.00
-August,$10,000.00
-September,$12,000.00
-October,$15,000.00
-November,$18,000.00
-December,$25,000.00
-```
-
-*Month column accepts full names (`January`), short names (`Jan`), or numbers (`1`-`12`).*
-
-#### Option 2: Horizontal
-
-```csv
-Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec
-$10000,$12000,$15000,$10000,$12000,$15000,$10000,$10000,$12000,$15000,$18000,$25000
-```
+The app uses the amounts only if the months add up to the row total. Excel works best. Save an older `.xls` file as `.xlsx` first. Scanned budget PDFs go through OCR (text reading from scanned pages). OCR takes a few seconds in your browser. An optional past donor list is a CSV file with a name column and one column for each year.
