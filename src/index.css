@@ -1,10 +1,89 @@
 @import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+
+/*
+  Palette: a tidal marsh. Two data colors only (tide, rust), checked for color-blind separation
+  and 3:1 contrast on white. Good/bad/warn are reserved for status and always come with words.
+*/
+@theme {
+  /* Hanken Grotesk digits share one width, so columns of money line up without extra settings. */
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #12303c;
+  --color-muted: #4a6470;
+  --color-line: #d3dfe3;
+  --color-mist: #eef4f5;
+  --color-deep: #0f2f3b;
+  --color-deep-line: #2a4b58;
+  --color-deep-muted: #a9c3cd;
+
+  --color-tide: #0a6f9c;
+  --color-tide-dark: #075577;
+  --color-tide-wash: #e2f0f6;
+  --color-tide-past: #a3c0cd;
+  --color-rust: #d9693b;
+
+  --color-good: #1c6b43;
+  --color-good-wash: #e1f2e8;
+  --color-bad: #a4372a;
+  --color-bad-wash: #fbe9e6;
+  --color-warn: #7a5000;
+  --color-warn-wash: #fcf0d6;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background: var(--color-mist);
+    color: var(--color-ink);
+  }
+
+  body {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-tide);
+    outline-offset: 2px;
+  }
+
+  /* File inputs are visually hidden, so their label shows the focus ring. */
+  label:has(input[type="file"]:focus-visible) {
+    outline: 2px solid var(--color-tide);
+    outline-offset: 2px;
+  }
+
+  .on-deep :focus-visible,
+  .on-deep label:has(input[type="file"]:focus-visible) {
+    outline-color: white;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 
 @media print {
+  html {
+    background: white;
+  }
   body {
     -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  tr, li, figure {
+    break-inside: avoid;
   }
   @page {
-    margin: 1cm;
+    margin: 1.2cm;
   }
 }

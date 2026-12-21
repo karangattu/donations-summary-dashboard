@@ -1,4 +1,4 @@
-# Donors Summary Dashboard
+# Donor Dashboard
 
 A React application for processing and summarizing donation files entirely in the browser.
 
@@ -11,9 +11,23 @@ npm run build
 npm test
 ```
 
-## Monthly Projections
+## Pages
 
-**Upload Projections** accepts an annual budget as PDF or Excel (`.xlsx`, `.xlsm`), or a simple CSV.
+| Page | What it answers |
+|---|---|
+| Overview | Are we on budget, who needs a follow-up, and what stands out |
+| By month | Each month's giving against budget, and new or returning donors |
+| Donors | Every donor by giving level, with search, sorting, trends and history |
+| Gifts | Gift sizes and every individual gift |
+| Past donors | Yearly totals, and who gave last year but not this year |
+
+Reports cover the latest year in your files. When the files span several years, a **Year** menu appears.
+
+Colors, type and other design tokens are in `src/index.css`.
+
+## Budget
+
+The **Budget** upload accepts an annual budget as PDF or Excel (`.xlsx`, `.xlsm`), or a simple CSV.
 
 ### Annual budget (PDF or Excel)
 
