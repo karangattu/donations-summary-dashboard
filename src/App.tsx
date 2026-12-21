@@ -1649,7 +1649,7 @@ const App = () => {
       setProjectionsFileName(file.name);
     } catch (error) {
       console.error('Failed to parse projections file', error);
-      alert(error instanceof ProjectionsError ? error.message : 'Unable to read the projections file.');
+      alert(error instanceof ProjectionsError ? error.message : 'Unable to read the budget file.');
     } finally {
       setIsReadingProjections(false);
     }
@@ -1857,13 +1857,13 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
               {projectionsFileName && (
                 <span className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full text-xs font-semibold">
                   <Target className="w-3 h-3 text-emerald-600" />
-                  Projections: {projectionsFileName}
+                  Budget: {projectionsFileName}
                   <button
                     type="button"
                     onClick={clearProjectionsData}
                     className="ml-1 hover:text-emerald-900 focus:outline-none"
-                    title="Remove projections"
-                    aria-label="Remove projections"
+                    title="Remove budget"
+                    aria-label="Remove budget"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1885,7 +1885,7 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
             </label>
             <label className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-4 py-2.5 rounded-xl cursor-pointer transition active:scale-95 font-semibold text-sm shadow-sm">
               <Target className="w-4 h-4 text-emerald-600" />
-              <span>{isReadingProjections ? 'Reading Projections…' : projectionsFileName ? 'Change Projections' : 'Upload Projections'}</span>
+              <span>{isReadingProjections ? 'Reading Budget…' : projectionsFileName ? 'Change Budget' : 'Upload Budget'}</span>
               <input type="file" accept=".pdf,.xlsx,.xlsm,.xls,.csv" disabled={isReadingProjections} onChange={handleProjectionsUpload} className="hidden" />
             </label>
             {stats && (
@@ -2232,7 +2232,7 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
                         <div>
                           <h3 className="text-sm font-bold text-neutral-800">Month-over-month breakdown</h3>
                           <p className="text-xs text-neutral-400 font-medium mt-0.5">
-                            {insights.hasProjections ? 'Actual vs projected numbers, variance vs goal, and retention' : 'New vs returning donors, retention, and total change vs prior month'}
+                            {insights.hasProjections ? 'Actual vs budget, variance vs goal, and retention' : 'New vs returning donors, retention, and total change vs prior month'}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -2244,7 +2244,7 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
                                 type="button"
                                 onClick={clearProjectionsData}
                                 className="ml-1 text-emerald-700 hover:text-emerald-950 focus:outline-none"
-                                aria-label="Clear projections"
+                                aria-label="Clear budget"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -2252,7 +2252,7 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
                           ) : (
                             <label className="flex items-center gap-1.5 bg-white border border-neutral-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-neutral-700 hover:text-emerald-800 px-3 py-1.5 rounded-lg cursor-pointer transition active:scale-95 text-xs font-semibold shadow-sm">
                               <Target className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>{isReadingProjections ? 'Reading Projections…' : 'Upload Projections'}</span>
+                              <span>{isReadingProjections ? 'Reading Budget…' : 'Upload Budget'}</span>
                               <input type="file" accept=".pdf,.xlsx,.xlsm,.xls,.csv" disabled={isReadingProjections} onChange={handleProjectionsUpload} className="hidden" />
                             </label>
                           )}
@@ -2264,7 +2264,7 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
                           <div className="flex items-center gap-2 text-emerald-950 font-medium">
                             <Target className="w-4 h-4 text-emerald-600 shrink-0" />
                             <span>
-                              <strong>YTD Performance vs Forecast:</strong> {formatCurrency(insights.ytdActual)} raised vs {formatCurrency(insights.ytdProjected)} projected (
+                              <strong>YTD Performance vs Budget:</strong> {formatCurrency(insights.ytdActual)} raised vs {formatCurrency(insights.ytdProjected)} budget (
                               <span className={insights.ytdVariance >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'}>
                                 {insights.ytdVariance >= 0 ? '+' : ''}{formatCurrency(insights.ytdVariance)} {insights.ytdVariancePct !== null ? `(${insights.ytdVariancePct >= 0 ? '+' : ''}${insights.ytdVariancePct.toFixed(1)}%)` : ''}
                               </span>
@@ -2286,7 +2286,7 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
                               <th className="font-semibold px-3 py-3 text-right bg-neutral-50">Actual Total</th>
                               {insights.hasProjections && (
                                 <>
-                                  <th className="font-semibold px-3 py-3 text-right bg-neutral-50">Projected</th>
+                                  <th className="font-semibold px-3 py-3 text-right bg-neutral-50">Budget</th>
                                   <th className="font-semibold px-3 py-3 text-right bg-neutral-50">vs Goal</th>
                                   <th className="font-semibold px-3 py-3 text-right bg-neutral-50">% Goal</th>
                                 </>

@@ -836,7 +836,7 @@ describe('Donations Summary Dashboard', () => {
     const projectionsFile = new File(['projections'], 'projections_2026.csv', { type: 'text/csv' })
 
     const uploadCurrentInput = screen.getAllByLabelText(/Upload CSV/i)[0]
-    const uploadProjectionsInput = screen.getAllByLabelText(/Upload Projections/i)[0]
+    const uploadProjectionsInput = screen.getAllByLabelText(/Upload Budget/i)[0]
 
     const PapaMock = vi.mocked(Papa.parse as unknown as (file: File, config: Papa.ParseConfig<DonationRow>) => void)
     PapaMock.mockImplementation((file: File, config: Papa.ParseConfig<DonationRow>) => {
@@ -865,8 +865,8 @@ describe('Donations Summary Dashboard', () => {
     fireEvent.change(uploadProjectionsInput, { target: { files: [projectionsFile] } })
 
     await waitFor(() => {
-      expect(screen.getByText('YTD Performance vs Forecast:')).toBeInTheDocument()
-      expect(screen.getByText('Projections: projections_2026.csv')).toBeInTheDocument()
+      expect(screen.getByText('YTD Performance vs Budget:')).toBeInTheDocument()
+      expect(screen.getByText('Budget: projections_2026.csv')).toBeInTheDocument()
       expect(screen.getByText('vs Goal')).toBeInTheDocument()
       expect(screen.getByText('% Goal')).toBeInTheDocument()
     })
@@ -888,7 +888,7 @@ describe('Donations Summary Dashboard', () => {
     const projectionsFile = new File(['projections'], 'horizontal_budget.csv', { type: 'text/csv' })
 
     const uploadCurrentInput = screen.getAllByLabelText(/Upload CSV/i)[0]
-    const uploadProjectionsInput = screen.getAllByLabelText(/Upload Projections/i)[0]
+    const uploadProjectionsInput = screen.getAllByLabelText(/Upload Budget/i)[0]
 
     const PapaMock = vi.mocked(Papa.parse as unknown as (file: File, config: Papa.ParseConfig<DonationRow>) => void)
     PapaMock.mockImplementation((file: File, config: Papa.ParseConfig<DonationRow>) => {
@@ -915,15 +915,15 @@ describe('Donations Summary Dashboard', () => {
     fireEvent.change(uploadProjectionsInput, { target: { files: [projectionsFile] } })
 
     await waitFor(() => {
-      expect(screen.getByText('Projections: horizontal_budget.csv')).toBeInTheDocument()
+      expect(screen.getByText('Budget: horizontal_budget.csv')).toBeInTheDocument()
       expect(screen.getByText('+$2,000.00 (+20%)')).toBeInTheDocument()
     })
 
-    const clearButton = screen.getByLabelText('Remove projections')
+    const clearButton = screen.getByLabelText('Remove budget')
     fireEvent.click(clearButton)
 
     await waitFor(() => {
-      expect(screen.queryByText('Projections: horizontal_budget.csv')).not.toBeInTheDocument()
+      expect(screen.queryByText('Budget: horizontal_budget.csv')).not.toBeInTheDocument()
       expect(screen.queryByText('vs Goal')).not.toBeInTheDocument()
     })
   })
@@ -951,17 +951,17 @@ describe('Donations Summary Dashboard', () => {
     ])
 
     const upload = (name: string) =>
-      fireEvent.change(screen.getAllByLabelText(/(Upload|Change) Projections/i)[0], { target: { files: [new File(['x'], name)] } })
+      fireEvent.change(screen.getAllByLabelText(/(Upload|Change) Budget/i)[0], { target: { files: [new File(['x'], name)] } })
 
     fireEvent.change(screen.getAllByLabelText(/Upload CSV/i)[0], { target: { files: [new File(['x'], 'current.csv')] } })
     upload('budget.xlsx')
     await waitFor(() => {
-      expect(screen.getByText('Projections: budget.xlsx')).toBeInTheDocument()
+      expect(screen.getByText('Budget: budget.xlsx')).toBeInTheDocument()
       expect(screen.getByText('+$2,000.00 (+20%)')).toBeInTheDocument()
     })
 
     upload('old-budget.xls')
     await waitFor(() => expect(alertMock).toHaveBeenCalledWith(expect.stringMatching(/save the workbook as .xlsx/)))
-    expect(screen.getByText('Projections: budget.xlsx')).toBeInTheDocument()
+    expect(screen.getByText('Budget: budget.xlsx')).toBeInTheDocument()
   })
 })
