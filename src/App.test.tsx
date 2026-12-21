@@ -964,4 +964,34 @@ describe('Donations Summary Dashboard', () => {
     await waitFor(() => expect(alertMock).toHaveBeenCalledWith(expect.stringMatching(/save the workbook as .xlsx/)))
     expect(screen.getByText('Budget: budget.xlsx')).toBeInTheDocument()
   })
+
+  it('shows the total budget and counts months without gifts in the year-to-date budget', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21) })
+    try {
+      render(<App />)
+      const PapaMock = vi.mocked(Papa.parse as unknown as (file: File, config: Papa.ParseConfig<DonationRow>) => void)
+      PapaMock.mockImplementation((file: File, config: Papa.ParseConfig<DonationRow>) => {
+        config.complete?.({
+          data: file.name === 'current.csv'
+            ? [
+                { Donor: 'D1', 'Donation Date': '1/15/2026', 'Donation Amount': '$1,000.00' },
+                { Donor: 'D2', 'Donation Date': '3/10/2026', 'Donation Amount': '$5,000.00' }
+              ]
+            : [{ Jan: '1000', Feb: '2000', Mar: '3000', Dec: '6000' }],
+          errors: [], meta: parseMeta
+        }, undefined)
+      })
+
+      const [donations, , budget] = document.querySelectorAll('input[type=file]')
+      fireEvent.change(donations, { target: { files: [new File(['x'], 'current.csv')] } })
+      fireEvent.change(budget, { target: { files: [new File(['x'], 'budget.csv')] } })
+
+      const banner = (await screen.findByText('YTD Performance vs Budget:')).parentElement
+      // February had no gifts but its $2,000 still counts; December is only in the total.
+      expect(banner).toHaveTextContent('$6,000.00 raised vs $6,000.00 budget for Jan–Mar')
+      expect(banner).toHaveTextContent('Total budget: $12,000.00 (50% raised so far)')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

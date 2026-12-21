@@ -228,6 +228,8 @@ interface DonationInsights {
   hasProjections: boolean;
   ytdActual: number;
   ytdProjected: number;
+  ytdPeriodLabel: string;
+  totalBudget: number;
   ytdVariance: number;
   ytdVariancePct: number | null;
 }
@@ -1157,7 +1159,11 @@ const buildDonationInsights = (
 
   const hasProjections = Object.keys(projections).length > 0;
   const ytdActual = activeInsights.reduce((sum, m) => sum + m.totalAmount, 0);
-  const ytdProjected = activeInsights.reduce((sum, m) => sum + (m.projectedAmount ?? 0), 0);
+  // Budget through the latest month with donations, including any earlier months that had none.
+  const ytdMonths = monthInsights.filter(m => m.monthIndex <= (latestActive?.monthIndex ?? -1));
+  const ytdProjected = ytdMonths.reduce((sum, m) => sum + (m.projectedAmount ?? 0), 0);
+  const ytdPeriodLabel = [...new Set([ytdMonths[0], ytdMonths.at(-1)].map(m => m?.shortLabel.slice(0, 3)))].join('–');
+  const totalBudget = Object.values(projections).reduce((sum, amount) => sum + amount, 0);
   const ytdVariance = ytdActual - ytdProjected;
   const ytdVariancePct = ytdProjected > 0 ? ((ytdActual - ytdProjected) / ytdProjected) * 100 : null;
 
@@ -1176,6 +1182,8 @@ const buildDonationInsights = (
     hasProjections,
     ytdActual,
     ytdProjected,
+    ytdPeriodLabel,
+    totalBudget,
     ytdVariance,
     ytdVariancePct,
   };
@@ -2264,15 +2272,19 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
                           <div className="flex items-center gap-2 text-emerald-950 font-medium">
                             <Target className="w-4 h-4 text-emerald-600 shrink-0" />
                             <span>
-                              <strong>YTD Performance vs Budget:</strong> {formatCurrency(insights.ytdActual)} raised vs {formatCurrency(insights.ytdProjected)} budget (
+                              <strong>YTD Performance vs Budget:</strong> {formatCurrency(insights.ytdActual)} raised vs {formatCurrency(insights.ytdProjected)} budget for {insights.ytdPeriodLabel} (
                               <span className={insights.ytdVariance >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'}>
                                 {insights.ytdVariance >= 0 ? '+' : ''}{formatCurrency(insights.ytdVariance)} {insights.ytdVariancePct !== null ? `(${insights.ytdVariancePct >= 0 ? '+' : ''}${insights.ytdVariancePct.toFixed(1)}%)` : ''}
                               </span>
                               )
+                              <span className="block mt-1">
+                                <strong>Total budget:</strong> {formatCurrency(insights.totalBudget)}
+                                {insights.totalBudget > 0 && ` (${((insights.ytdActual / insights.totalBudget) * 100).toFixed(0)}% raised so far)`}
+                              </span>
                             </span>
                           </div>
                           <span className="font-bold px-2.5 py-0.5 bg-white border border-emerald-200 text-emerald-800 rounded-md">
-                            Goal Pacing: {insights.ytdProjected > 0 ? `${((insights.ytdActual / insights.ytdProjected) * 100).toFixed(0)}%` : '—'}
+                            YTD Goal Pacing: {insights.ytdProjected > 0 ? `${((insights.ytdActual / insights.ytdProjected) * 100).toFixed(0)}%` : '—'}
                           </span>
                         </div>
                       )}
