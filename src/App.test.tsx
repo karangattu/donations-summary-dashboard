@@ -18,6 +18,9 @@ vi.mock('papaparse', () => ({
   }
 }))
 
+const readExcelFile = vi.hoisted(() => vi.fn())
+vi.mock('read-excel-file/browser', () => ({ default: readExcelFile }))
+
 describe('Donations Summary Dashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -923,5 +926,42 @@ describe('Donations Summary Dashboard', () => {
       expect(screen.queryByText('Projections: horizontal_budget.csv')).not.toBeInTheDocument()
       expect(screen.queryByText('vs Goal')).not.toBeInTheDocument()
     })
+  })
+
+  it('reads individual contributions from an Excel budget and keeps them if a later upload fails', async () => {
+    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<App />)
+    const currentYear = new Date().getFullYear()
+
+    const PapaMock = vi.mocked(Papa.parse as unknown as (file: File, config: Papa.ParseConfig<DonationRow>) => void)
+    PapaMock.mockImplementation((_file: File, config: Papa.ParseConfig<DonationRow>) => {
+      config.complete?.({
+        data: [{ Donor: 'D1', 'Donation Date': `1/15/${currentYear}`, 'Donation Amount': '$12,000.00', 'First Name': 'Alice', 'Last Name': 'Smith' }],
+        errors: [], meta: parseMeta
+      }, undefined)
+    })
+    readExcelFile.mockResolvedValue([
+      { sheet: 'Notes', data: [['Draft']] },
+      { sheet: 'Budget', data: [
+        [null, new Date(Date.UTC(currentYear, 0, 1)), 'Feb', 'Mar', 'Total'],
+        ['4004 Contribution - Restricted Funds', 1, 1, 1, 3],
+        ['4010 Indiv/business contribution', 10000, 2000, 3000, 15000],
+      ] },
+    ])
+
+    const upload = (name: string) =>
+      fireEvent.change(screen.getAllByLabelText(/(Upload|Change) Projections/i)[0], { target: { files: [new File(['x'], name)] } })
+
+    fireEvent.change(screen.getAllByLabelText(/Upload CSV/i)[0], { target: { files: [new File(['x'], 'current.csv')] } })
+    upload('budget.xlsx')
+    await waitFor(() => {
+      expect(screen.getByText('Projections: budget.xlsx')).toBeInTheDocument()
+      expect(screen.getByText('+$2,000.00 (+20%)')).toBeInTheDocument()
+    })
+
+    upload('old-budget.xls')
+    await waitFor(() => expect(alertMock).toHaveBeenCalledWith(expect.stringMatching(/save the workbook as .xlsx/)))
+    expect(screen.getByText('Projections: budget.xlsx')).toBeInTheDocument()
   })
 })

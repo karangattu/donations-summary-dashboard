@@ -1,5 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import Papa from 'papaparse';
+import {
+  ProjectionsError,
+  findIndividualContributions,
+  hasMonthHeader,
+  readExcelSheets,
+  readPdfProjections,
+  type MonthlyProjections,
+} from './budgetProjections';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from 'recharts';
 import {
   Upload,
@@ -169,8 +177,6 @@ interface MonthInsight {
   variancePct: number | null;
   targetAchievedPct: number | null;
 }
-
-type MonthlyProjections = Record<number, number>;
 
 type CalloutTone = 'positive' | 'negative' | 'neutral' | 'warning';
 type CalloutIconKind = 'peak' | 'growth' | 'decline' | 'crown' | 'flame' | 'userPlus';
@@ -397,79 +403,109 @@ const matchMonthIndex = (str: string): number | null => {
   return null;
 };
 
-const parseProjectionsFile = (file: File) => {
+const projectionsFromRows = (rows: DonationRow[]): MonthlyProjections => {
+  const projections: MonthlyProjections = {};
+  if (rows.length === 0) {
+    return projections;
+  }
+
+  const headers = Object.keys(rows[0] ?? {});
+  const horizontalHeaders: Array<{ header: string; monthIndex: number }> = [];
+  for (const h of headers) {
+    const mIdx = matchMonthIndex(h);
+    if (mIdx !== null) {
+      horizontalHeaders.push({ header: h, monthIndex: mIdx });
+    }
+  }
+
+  if (horizontalHeaders.length >= 3) {
+    const firstRow = rows[0];
+    for (const { header, monthIndex } of horizontalHeaders) {
+      const val = parseCurrency(firstRow[header] ?? '');
+      if (!Number.isNaN(val)) {
+        projections[monthIndex] = val;
+      }
+    }
+    return projections;
+  }
+
+  for (const row of rows) {
+    const monthVal = getFieldValue(row, ['Month', 'Period', 'Date', 'Month Name', 'Month/Year', 'Time']);
+    const amountVal = getFieldValue(row, [
+      'Projected', 'Projected Amount', 'Target', 'Goal', 'Budget', 'Forecast',
+      'Projection', 'Amount', 'Target Amount', 'Projected Goal', 'Total'
+    ]);
+
+    let mIdx = matchMonthIndex(monthVal);
+    if (mIdx === null) {
+      for (const key of Object.keys(row)) {
+        mIdx = matchMonthIndex(row[key] ?? '');
+        if (mIdx !== null) break;
+      }
+    }
+
+    if (mIdx !== null) {
+      let amount = parseCurrency(amountVal);
+      if (Number.isNaN(amount)) {
+        for (const key of Object.keys(row)) {
+          const parsed = parseCurrency(row[key] ?? '');
+          if (!Number.isNaN(parsed) && parsed > 0) {
+            amount = parsed;
+            break;
+          }
+        }
+      }
+      if (!Number.isNaN(amount)) {
+        projections[mIdx] = amount;
+      }
+    }
+  }
+
+  return projections;
+};
+
+const parseProjectionsCsv = (file: File) => {
   return new Promise<MonthlyProjections>((resolve, reject) => {
     Papa.parse<DonationRow>(file, {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
-        const rows = results.data;
-        const projections: MonthlyProjections = {};
-        if (rows.length === 0) {
-          resolve(projections);
-          return;
-        }
-
-        const headers = Object.keys(rows[0] ?? {});
-        const horizontalHeaders: Array<{ header: string; monthIndex: number }> = [];
-        for (const h of headers) {
-          const mIdx = matchMonthIndex(h);
-          if (mIdx !== null) {
-            horizontalHeaders.push({ header: h, monthIndex: mIdx });
-          }
-        }
-
-        if (horizontalHeaders.length >= 3) {
-          const firstRow = rows[0];
-          for (const { header, monthIndex } of horizontalHeaders) {
-            const val = parseCurrency(firstRow[header] ?? '');
-            if (!Number.isNaN(val)) {
-              projections[monthIndex] = val;
-            }
-          }
-          resolve(projections);
-          return;
-        }
-
-        for (const row of rows) {
-          const monthVal = getFieldValue(row, ['Month', 'Period', 'Date', 'Month Name', 'Month/Year', 'Time']);
-          const amountVal = getFieldValue(row, [
-            'Projected', 'Projected Amount', 'Target', 'Goal', 'Budget', 'Forecast',
-            'Projection', 'Amount', 'Target Amount', 'Projected Goal', 'Total'
-          ]);
-
-          let mIdx = matchMonthIndex(monthVal);
-          if (mIdx === null) {
-            for (const key of Object.keys(row)) {
-              mIdx = matchMonthIndex(row[key] ?? '');
-              if (mIdx !== null) break;
-            }
-          }
-
-          if (mIdx !== null) {
-            let amount = parseCurrency(amountVal);
-            if (Number.isNaN(amount)) {
-              for (const key of Object.keys(row)) {
-                const parsed = parseCurrency(row[key] ?? '');
-                if (!Number.isNaN(parsed) && parsed > 0) {
-                  amount = parsed;
-                  break;
-                }
-              }
-            }
-            if (!Number.isNaN(amount)) {
-              projections[mIdx] = amount;
-            }
-          }
-        }
-
-        resolve(projections);
+        resolve(projectionsFromRows(results.data));
       },
       error: (error) => {
         reject(error);
       },
     });
   });
+};
+
+const parseProjectionsExcel = async (file: File): Promise<MonthlyProjections> => {
+  const sheets = await readExcelSheets(file);
+  for (const sheet of sheets) {
+    const budget = findIndividualContributions(sheet);
+    if (budget) return budget.projections;
+  }
+
+  // Not a full budget: accept the same simple month/amount tables as the CSV upload.
+  for (const [headers, ...rows] of sheets) {
+    if (!headers) continue;
+    const isSimpleTable = headers.some(h => /^(month|period|date)/i.test(h)) || (hasMonthHeader(headers) && rows.length === 1);
+    if (!isSimpleTable) continue;
+    const projections = projectionsFromRows(
+      rows.map(row => Object.fromEntries(headers.map((header, i) => [header, row[i] ?? ''])))
+    );
+    if (Object.keys(projections).length > 0) return projections;
+  }
+  throw new ProjectionsError('No "Indiv/business contribution" row with monthly columns was found in this workbook.');
+};
+
+const parseProjectionsFile = async (file: File): Promise<MonthlyProjections> => {
+  if (/\.pdf$/i.test(file.name)) return readPdfProjections(file);
+  if (/\.xls[xm]$/i.test(file.name)) return parseProjectionsExcel(file);
+  if (/\.xls$/i.test(file.name)) {
+    throw new ProjectionsError('Older .xls files are not supported. Please save the workbook as .xlsx and upload it again.');
+  }
+  return parseProjectionsCsv(file);
 };
 
 const getFieldValue = (row: DonationRow, fieldNames: string[]) => {
@@ -1547,6 +1583,7 @@ const App = () => {
   const [historicalFileName, setHistoricalFileName] = useState<string | null>(null);
   const [projectionsData, setProjectionsData] = useState<MonthlyProjections>({});
   const [projectionsFileName, setProjectionsFileName] = useState<string | null>(null);
+  const [isReadingProjections, setIsReadingProjections] = useState(false);
   const [activeFilter, setActiveFilter] = useState<DonorFilter>('all');
   const [historicalStatusFilter, setHistoricalStatusFilter] = useState<HistoricalStatusFilter>('all');
   const [expandedDonorKey, setExpandedDonorKey] = useState<string | null>(null);
@@ -1603,14 +1640,18 @@ const App = () => {
     if (files.length === 0) return;
 
     const file = files[0];
-    setProjectionsFileName(file.name);
+    event.target.value = ''; // lets the same file be picked again after an error
+    setIsReadingProjections(true);
 
     try {
       const parsedProjections = await parseProjectionsFile(file);
       setProjectionsData(parsedProjections);
+      setProjectionsFileName(file.name);
     } catch (error) {
-      console.error('Failed to parse projections CSV', error);
-      alert('Unable to parse projections CSV file.');
+      console.error('Failed to parse projections file', error);
+      alert(error instanceof ProjectionsError ? error.message : 'Unable to read the projections file.');
+    } finally {
+      setIsReadingProjections(false);
     }
   };
 
@@ -1844,8 +1885,8 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
             </label>
             <label className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-4 py-2.5 rounded-xl cursor-pointer transition active:scale-95 font-semibold text-sm shadow-sm">
               <Target className="w-4 h-4 text-emerald-600" />
-              <span>{projectionsFileName ? 'Change Projections' : 'Upload Projections'}</span>
-              <input type="file" accept=".csv" onChange={handleProjectionsUpload} className="hidden" />
+              <span>{isReadingProjections ? 'Reading Projections…' : projectionsFileName ? 'Change Projections' : 'Upload Projections'}</span>
+              <input type="file" accept=".pdf,.xlsx,.xlsm,.xls,.csv" disabled={isReadingProjections} onChange={handleProjectionsUpload} className="hidden" />
             </label>
             {stats && (
               <>
@@ -2211,8 +2252,8 @@ ${stats.giftLevelData.map(level => `${level.name}: ${level.gifts} gifts, $${leve
                           ) : (
                             <label className="flex items-center gap-1.5 bg-white border border-neutral-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-neutral-700 hover:text-emerald-800 px-3 py-1.5 rounded-lg cursor-pointer transition active:scale-95 text-xs font-semibold shadow-sm">
                               <Target className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Upload Projections</span>
-                              <input type="file" accept=".csv" onChange={handleProjectionsUpload} className="hidden" />
+                              <span>{isReadingProjections ? 'Reading Projections…' : 'Upload Projections'}</span>
+                              <input type="file" accept=".pdf,.xlsx,.xlsm,.xls,.csv" disabled={isReadingProjections} onChange={handleProjectionsUpload} className="hidden" />
                             </label>
                           )}
                         </div>
