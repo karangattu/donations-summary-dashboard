@@ -8,18 +8,6 @@ Donor dashboard totals your donation files. It compares giving with budget. Budg
 
 The names and amounts in the screenshots are made up.
 
-## Pages
-
-Overview shows whether giving meets budget. It lists donors for a follow-up. By month shows each month against budget, with new and returning donors. Donors lists every donor by giving level. Gifts lists every gift.
-
-Past donors shows year totals. It shows donors who gave last year but not this year. Reports use the latest year in your files. A Year menu appears when your files cover more than one year.
-
-## Run it on your computer
-
-1. Run `npm install`.
-2. Run `npm run dev`.
-3. Open the address that Vite prints. The path ends with `/donations-summary-dashboard/`.
-
 ## Files you add
 
 Add one or more donation CSV files. Each row needs a gift date and a gift amount. Add a budget as a PDF, an Excel file, or a CSV file. A budget CSV file has months in rows or in columns. Month names, short names, and numbers from 1 to 12 all work. For a budget PDF or Excel file, the app reads the monthly amounts from the `Indiv/business contribution` row.
