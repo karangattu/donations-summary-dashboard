@@ -32,6 +32,9 @@ const matchesLevel = (donor: DonorSummary, filter: DonorFilter) =>
 const matchesTrend = (donor: DonorSummary, filter: HistoricalStatusFilter) =>
   filter === 'all' || (filter === 'matched' ? donor.trend.isMatched : donor.trend.status === filter);
 
+/** A few donors in a long list should not read as 0%. */
+const formatShare = (percent: number) => (percent > 0 && percent < 1 ? '<1%' : `${percent.toFixed(0)}%`);
+
 interface DonorsProps {
   donors: DonorSummary[];
   hasPastDonors: boolean;
@@ -93,12 +96,15 @@ const Donors = ({ donors, hasPastDonors, year, thresholds, onThresholdChange, fo
 
   return (
     <div className="space-y-5">
-      <Panel title="Giving levels" description="Bars show each level's share of dollars. Choose one to filter the list.">
+      <Panel title="Giving levels" description="Bars compare each level's share of donors with its share of dollars. Choose one to filter the list.">
         <div className="grid grid-cols-2 gap-px border-t border-line bg-line lg:grid-cols-6">
           {donorFilters.map(filter => {
             const group = donors.filter(donor => matchesLevel(donor, filter.id));
             const amount = group.reduce((sum, donor) => sum + donor.totalAmount, 0);
-            const share = totalAmount > 0 ? (amount / totalAmount) * 100 : 0;
+            const shares = [
+              { noun: 'donors', percent: donors.length > 0 ? (group.length / donors.length) * 100 : 0, color: 'bg-muted' },
+              { noun: 'dollars', percent: totalAmount > 0 ? (amount / totalAmount) * 100 : 0, color: 'bg-tide' },
+            ];
             const active = level === filter.id;
             return (
               <button
@@ -111,8 +117,12 @@ const Donors = ({ donors, hasPastDonors, year, thresholds, onThresholdChange, fo
                 <span className="block font-semibold">{filter.label}</span>
                 <span className="block text-sm text-muted">{filter.id === 'all' ? 'Every level' : getDonorLevelRange(filter.id, thresholds)}</span>
                 <span className="mt-1 block text-2xl font-bold">{group.length}</span>
-                <span className="mt-1.5 block h-1.5 rounded-full bg-line"><span className="block h-full rounded-full bg-tide" style={{ width: `${share}%` }} /></span>
-                <span className="mt-1 block text-sm text-muted">{share.toFixed(0)}% of dollars</span>
+                {shares.map(({ noun, percent, color }) => (
+                  <span key={noun} className="mt-1.5 block">
+                    <span className="block h-1.5 rounded-full bg-line"><span className={`block h-full rounded-full ${color}`} style={{ width: `${percent}%` }} /></span>
+                    <span className="mt-1 block text-sm text-muted">{formatShare(percent)} of {noun}</span>
+                  </span>
+                ))}
               </button>
             );
           })}

@@ -210,6 +210,10 @@ describe('Donor dashboard', () => {
       expect(screen.getAllByText('Entry Four').length).toBeGreaterThan(0)
     })
 
+    const majorLevel = screen.getByRole('button', { name: /Major donors/i })
+    expect(majorLevel).toHaveTextContent('25% of donors')
+    expect(majorLevel).toHaveTextContent('71% of dollars')
+
     fireEvent.click(screen.getByRole('button', { name: /Major donors/i }))
 
     await waitFor(() => {
